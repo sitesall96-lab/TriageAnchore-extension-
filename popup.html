@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TriageAnchor</title>
+  <style>
+    /* ─── Reset & Base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-0:       #090910;
+      --bg-1:       #0f0f19;
+      --bg-2:       #161625;
+      --bg-3:       #1e1e30;
+      --border:     rgba(255,255,255,0.07);
+      --border-hi:  rgba(160,148,224,0.35);
+      --text-0:     #eeeaf8;
+      --text-1:     #aba7c0;
+      --text-2:     #6a6680;
+      --accent:     #6354d2;
+      --accent-hi:  #a094e0;
+      --accent-glow:rgba(99,84,210,0.18);
+      --danger:     #d24545;
+      --success:    #45a870;
+      --warn:       #c8a237;
+      --radius:     10px;
+      --font-serif: 'Georgia', 'Times New Roman', serif;
+      --font-mono:  'Courier New', monospace;
+    }
+
+    html { width: 400px; }
+
+    body {
+      width: 400px;
+      min-height: 480px;
+      max-height: 600px;
+      background: var(--bg-0);
+      color: var(--text-0);
+      font-family: var(--font-serif);
+      font-size: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── Header ───────────────────────────────────────────────────────── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-1);
+      flex-shrink: 0;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-brand svg { flex-shrink: 0; }
+    .header-title {
+      font-size: 14px;
+      font-weight: normal;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-1);
+    }
+    .header-opts {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-icon {
+      background: none;
+      border: none;
+      color: var(--text-2);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      transition: color 0.15s, background 0.15s;
+    }
+    .btn-icon:hover { color: var(--text-0); background: var(--bg-3); }
+
+    /* ─── Tabs ─────────────────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-2);
+      font-family: var(--font-serif);
+      font-size: 12px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .tab:hover { color: var(--text-1); }
+    .tab.active {
+      color: var(--accent-hi);
+      border-bottom-color: var(--accent);
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      font-family: var(--font-mono);
+      line-height: 1;
+    }
+    .badge.warn { background: var(--warn); }
+    .badge.success { background: var(--success); }
+
+    /* ─── Panel ────────────────────────────────────────────────────────── */
+    .panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+    .panel.active { display: flex; }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .panel-body::-webkit-scrollbar { width: 4px; }
+    .panel-body::-webkit-scrollbar-track { background: transparent; }
+    .panel-body::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 99px; }
+
+    /* ─── Empty State ──────────────────────────────────────────────────── */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--text-2);
+      text-align: center;
+      padding: 20px;
+    }
+    .empty-state svg { opacity: 0.3; }
+    .empty-state p { font-size: 13px; line-height: 1.6; }
+    .empty-state .hint {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      background: var(--bg-2);
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+
+    /* ─── Inbox Cards ──────────────────────────────────────────────────── */
+    .inbox-card {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+      animation: slide-in 0.18s ease forwards;
+    }
+    .inbox-card:hover { border-color: var(--border-hi); }
+    .inbox-text {
+      font-size: 14px;
+      color: var(--text-0);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .inbox-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta-url {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-2);
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .meta-time {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-2);
+      margin-left: auto;
+    }
+    .inbox-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-sm {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-3);
+      color: var(--text-1);
+      font-family: var(--font-serif);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .btn-sm:hover { color: var(--text-0); border-color: var(--border-hi); }
+    .btn-sm.promote:hover { background: rgba(99,84,210,0.2); border-color: var(--accent); color: var(--accent-hi); }
+    .btn-sm.decide:hover { background: rgba(200,162,55,0.15); border-color: var(--warn); color: var(--warn); }
+    .btn-sm.del:hover { background: rgba(210,69,69,0.15); border-color: var(--danger); color: var(--danger); }
+
+    /* ─── Daily Tasks ──────────────────────────────────────────────────── */
+    .daily-header {
+      padding: 12px 14px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .daily-constraint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin: 12px 14px 0;
+      flex-shrink: 0;
+    }
+    .constraint-label {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-2);
+    }
+    .slots {
+      display: flex;
+      gap: 5px;
+    }
+    .slot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      transition: background 0.2s;
+    }
+    .slot.filled { background: var(--accent); }
+
+    .task-item {
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.15s, opacity 0.3s;
+      animation: slide-in 0.18s ease forwards;
+    }
+    .task-item.completed {
+      opacity: 0.45;
+      border-color: var(--border);
+    }
+    .task-check {
+      width: 18px;
+      height: 18px;
+      border: 1px solid var(--border-hi);
+      border-radius: 5px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      margin-top: 1px;
+    }
+    .task-check:hover { border-color: var(--success); background: rgba(69,168,112,0.12); }
+    .task-item.completed .task-check {
+      background: var(--success);
+      border-color: var(--success);
+    }
+    .task-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-0);
+    }
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text-2);
+    }
+    .task-del {
+      background: none;
+      border: none;
+      color: var(--text-2);
+      cursor: pointer;
+      padding: 2px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: color 0.15s;
+      margin-top: 1px;
+    }
+    .task-del:hover { color: var(--danger); }
+
+    /* ─── Add Task Row ──────────────────────────────────────────────────── */
+    .add-task-row {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .add-task-input {
+      flex: 1;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-0);
+      font-family: var(--font-serif);
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .add-task-input::placeholder { color: var(--text-2); }
+    .add-task-input:focus { border-color: var(--border-hi); }
+    .add-task-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: var(--accent-hi); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; background: var(--accent); }
+
+    /* ─── Toast ─────────────────────────────────────────────────────────── */
+    .toast-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-3);
+      border: 1px solid var(--border-hi);
+      color: var(--text-0);
+      font-size: 12px;
+      padding: 7px 16px;
+      border-radius: 99px;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 9999;
+      font-family: var(--font-mono);
+    }
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── Limit warning ─────────────────────────────────────────────────── */
+    .limit-warn {
+      display: none;
+      padding: 8px 14px;
+      background: rgba(200,162,55,0.1);
+      border-top: 1px solid rgba(200,162,55,0.25);
+      font-size: 12px;
+      color: var(--warn);
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .limit-warn.visible { display: block; }
+
+    /* ─── Link to Options ───────────────────────────────────────────────── */
+    .panel-footer {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .link-opts {
+      font-size: 11px;
+      color: var(--text-2);
+      text-decoration: none;
+      font-family: var(--font-mono);
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: color 0.15s;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .link-opts:hover { color: var(--accent-hi); }
+
+    @keyframes slide-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6v2m0 0C8.13 12 5 15.13 5 19h2c0-2.76 2.24-5 5-5s5 2.24 5 5h2c0-3.87-3.13-7-7-7z" fill="#a094e0"/>
+      </svg>
+      <span class="header-title">TriageAnchor</span>
+    </div>
+    <div class="header-opts">
+      <button class="btn-icon" id="open-options" title="Decision Ledger (full view)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="inbox">
+      Inbox
+      <span class="badge" id="inbox-badge">0</span>
+    </button>
+    <button class="tab" data-tab="daily">
+      Daily 3
+      <span class="badge" id="daily-badge">0</span>
+    </button>
+  </div>
+
+  <!-- ── INBOX PANEL ───────────────────────────────────────────── -->
+  <div class="panel active" id="panel-inbox">
+    <div class="panel-body" id="inbox-list">
+      <div class="empty-state" id="inbox-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+          <path d="M20 4H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1zM3 9h18" stroke="currentColor" stroke-width="1.2"/>
+        </svg>
+        <p>Your capture inbox is clear.<br/>Nothing needs triage.</p>
+        <span class="hint">⌘⇧K / Ctrl+Shift+K to capture</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DAILY 3 PANEL ────────────────────────────────────────── -->
+  <div class="panel" id="panel-daily">
+    <div class="daily-constraint">
+      <span class="constraint-label">Active Slots</span>
+      <div class="slots">
+        <div class="slot" id="slot-1"></div>
+        <div class="slot" id="slot-2"></div>
+        <div class="slot" id="slot-3"></div>
+      </div>
+    </div>
+    <div class="panel-body" id="task-list">
+      <div class="empty-state" id="task-empty">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M8 12l3 3 5-5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>No tasks for today.<br/>Add up to 3 focused goals.</p>
+      </div>
+    </div>
+    <div class="limit-warn" id="limit-warn">
+      ⚠ Max 3 active tasks — complete or delete one to continue
+    </div>
+    <div class="add-task-row">
+      <input
+        class="add-task-input"
+        id="add-task-input"
+        type="text"
+        placeholder="Add a task for today…"
+        maxlength="200"
+      />
+      <button class="btn-primary" id="add-task-btn">Add</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-bar" id="toast"></div>
+
+  <script src="db.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
